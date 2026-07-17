@@ -1,107 +1,86 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Image } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import RestaurantCard from '../components/RestaurantCard';
-
-// Dummy data
-const CATEGORIES = [
-  { id: '1', name: 'Offers', icon: 'pricetag-outline' },
-  { id: '2', name: 'Healthy', icon: 'leaf-outline' },
-  { id: '3', name: 'Pizza', icon: 'pizza-outline' },
-  { id: '4', name: 'Burger', icon: 'fast-food-outline' },
-  { id: '5', name: 'Coffee', icon: 'cafe-outline' },
-];
-
-const RESTAURANTS = [
-  {
-    id: '1',
-    name: 'Burger King',
-    rating: 4.2,
-    time: '25-30 min',
-    price: '$20 for two',
-    image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-    tags: ['American', 'Fast Food'],
-    offer: '50% OFF up to $5'
-  },
-  {
-    id: '2',
-    name: 'Sushi Zen',
-    rating: 4.8,
-    time: '35-40 min',
-    price: '$45 for two',
-    image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-    tags: ['Japanese', 'Sushi'],
-  },
-  {
-    id: '3',
-    name: 'Green Bowl Salad',
-    rating: 4.5,
-    time: '15-20 min',
-    price: '$15 for two',
-    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-    tags: ['Healthy', 'Salads'],
-    offer: 'Free Delivery'
-  }
-];
+import { useAppContext, MenuItem } from '../context/AppContext';
 
 export default function HomeScreen() {
+  const { menuItems, categories, addToCart } = useAppContext();
+  const [searchText, setSearchText] = useState('');
+
+  const filteredItems = useMemo(
+    () =>
+      menuItems.filter(
+        (item) =>
+          item.name.toLowerCase().includes(searchText.toLowerCase()) ||
+          item.description.toLowerCase().includes(searchText.toLowerCase()) ||
+          item.tags.some((tag) => tag.toLowerCase().includes(searchText.toLowerCase()))
+      ),
+    [menuItems, searchText]
+  );
+
+  const renderItem = ({ item }: { item: MenuItem }) => (
+    <View style={styles.menuCard}>
+      <Image source={{ uri: item.image }} style={styles.menuImage} />
+      <View style={styles.menuDetails}>
+        <Text style={styles.menuName}>{item.name}</Text>
+        <Text style={styles.menuDescription}>{item.description}</Text>
+        <View style={styles.menuBottomRow}>
+          <Text style={styles.menuPrice}>${item.price.toFixed(2)}</Text>
+          <TouchableOpacity style={styles.addButton} onPress={() => addToCart(item)}>
+            <Text style={styles.addButtonText}>Add</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.locationContainer}>
-          <Ionicons name="location" size={24} color="#E23744" />
-          <View>
-            <Text style={styles.locationTitle}>Home</Text>
-            <Text style={styles.locationAddress}>123 College Street, Campus</Text>
-          </View>
-          <Ionicons name="chevron-down" size={20} color="#333" style={{marginLeft: 5}}/>
+      <View style={styles.headerContainer}>
+        <View>
+          <Text style={styles.heading}>CraveBite</Text>
+          <Text style={styles.subheading}>Order your favorite meals instantly</Text>
         </View>
-        <Image 
-          source={{ uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-4.0.3&auto=format&fit=facearea&facepad=2&w=100&h=100&q=80' }} 
-          style={styles.profilePic} 
+        <Image
+          source={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=80&q=80' }}
+          style={styles.userImage}
         />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Search */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color="#888" />
-          <TextInput 
-            placeholder="Restaurant name or a dish..." 
-            style={styles.searchInput}
-            placeholderTextColor="#888"
-          />
-          <View style={styles.micButton}>
-            <Ionicons name="mic" size={20} color="#E23744" />
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color="#888" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search menu"
+          placeholderTextColor="#888"
+          value={searchText}
+          onChangeText={setSearchText}
+        />
+      </View>
+
+      <FlatList
+        data={categories}
+        keyExtractor={(item) => item.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoriesContainer}
+        renderItem={({ item }) => (
+          <View style={styles.categoryCard}>
+            <Image source={{ uri: item.image }} style={styles.categoryImage} />
+            <Text style={styles.categoryText}>{item.name}</Text>
           </View>
-        </View>
+        )}
+      />
 
-        {/* Categories */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesContainer}>
-          {CATEGORIES.map((item) => (
-            <TouchableOpacity key={item.id} style={styles.categoryItem}>
-              <View style={styles.categoryIconContainer}>
-                <Ionicons name={item.icon as any} size={24} color="#333" />
-              </View>
-              <Text style={styles.categoryText}>{item.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Filters/Sorting */}
-        <View style={styles.filterSection}>
-          <Text style={styles.sectionTitle}>124 restaurants around you</Text>
-        </View>
-
-        {/* Restaurant List */}
-        <View style={styles.restaurantList}>
-          {RESTAURANTS.map((rest) => (
-            <RestaurantCard key={rest.id} restaurant={rest} />
-          ))}
-        </View>
-      </ScrollView>
+      <Text style={styles.sectionTitle}>Popular Food</Text>
+      <FlatList
+        data={filteredItems}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 }}
+      />
     </SafeAreaView>
   );
 }
@@ -110,101 +89,116 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+    padding: 16,
   },
-  header: {
+  headerContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 15,
+    marginBottom: 20,
   },
-  locationContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  locationTitle: {
-    fontSize: 18,
+  heading: {
+    fontSize: 32,
     fontWeight: 'bold',
     color: '#1c1c1c',
   },
-  locationAddress: {
-    fontSize: 12,
+  subheading: {
+    fontSize: 14,
     color: '#666',
+    marginTop: 6,
   },
-  profilePic: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  userImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f5f5f5',
-    marginHorizontal: 16,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 50,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#eee',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 18,
   },
   searchInput: {
-    flex: 1,
     marginLeft: 10,
-    fontSize: 16,
+    flex: 1,
     color: '#333',
   },
-  micButton: {
-    paddingLeft: 10,
-    borderLeftWidth: 1,
-    borderLeftColor: '#e0e0e0',
-  },
   categoriesContainer: {
-    paddingHorizontal: 16,
-    marginBottom: 24,
+    paddingBottom: 14,
   },
-  categoryItem: {
+  categoryCard: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    overflow: 'hidden',
     alignItems: 'center',
-    marginRight: 20,
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
+    width: 120,
   },
-  categoryIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#f8f8f8',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+  categoryImage: {
+    width: '100%',
+    height: 80,
   },
   categoryText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#444',
-  },
-  filterSection: {
-    paddingHorizontal: 16,
-    marginBottom: 15,
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1c1c1c',
-    letterSpacing: 0.5,
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 16,
   },
-  restaurantList: {
+  menuCard: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
+  },
+  menuImage: {
+    width: 120,
+    height: 120,
+  },
+  menuDetails: {
+    flex: 1,
+    padding: 14,
+  },
+  menuName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  menuDescription: {
+    fontSize: 13,
+    color: '#777',
+    marginBottom: 12,
+  },
+  menuBottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  menuPrice: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#E23744',
+  },
+  addButton: {
+    backgroundColor: '#E23744',
+    paddingVertical: 8,
     paddingHorizontal: 16,
-    paddingBottom: 20,
-  }
+    borderRadius: 12,
+  },
+  addButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
 });
